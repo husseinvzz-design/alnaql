@@ -1,0 +1,38 @@
+
+:root{
+  --brand:#ff6a00;
+  --muted:#f4f5f7;
+  --card:#ffffff;
+  --text:#222;
+  --accent:#ff8a33;
+}
+*{box-sizing:border-box}
+body{font-family: 'Segoe UI', Tahoma, Arial; background:linear-gradient(180deg,var(--muted),#fff); color:var(--text); margin:0; padding:20px; direction:rtl}
+.container{max-width:1200px;margin:20px auto}
+.header{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;background:var(--card);border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,0.06)}
+.header h1{margin:0;font-size:20px;color:var(--brand)}
+.row{display:flex;gap:18px;align-items:flex-start}
+.col{background:var(--card);padding:16px;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,0.04);}
+.col.small{width:320px}
+.col.flex{flex:1}
+.button{background:var(--brand);color:#fff;padding:10px 14px;border-radius:10px;border:none;cursor:pointer}
+.button.secondary{background:#fff;color:var(--brand);border:1px solid #eee}
+.form-group{margin-bottom:10px;text-align:right}
+label{display:block;margin-bottom:6px;font-weight:600}
+input[type=text], input[type=tel], textarea, input[type=number], select{width:100%;padding:10px;border-radius:8px;border:1px solid #eee}
+textarea{min-height:90px;resize:vertical}
+.card-title{font-weight:700;margin:0 0 10px 0}
+.order-card{border-left:4px solid var(--brand);padding:12px;margin-bottom:10px;border-radius:8px;background:#fff}
+.small-meta{font-size:13px;color:#666;margin-top:6px}
+.tab-row{display:flex;gap:8px;margin-bottom:12px}
+.tab{padding:8px 12px;border-radius:8px;background:#fafafa;border:1px solid #eee;cursor:pointer}
+.tab.active{background:linear-gradient(90deg,var(--brand),var(--accent));color:#fff;border:none}
+.list-scroll{max-height:520px;overflow:auto;padding-right:6px}
+.controls{display:flex;gap:8px;flex-wrap:wrap}
+.footer{margin-top:18px;text-align:center;color:#888;font-size:13px}
+.badge{display:inline-block;padding:4px 8px;border-radius:20px;background:#fef5ec;color:var(--brand);font-weight:600}
+.driver-status{padding:6px 10px;border-radius:8px;border:1px solid #eee;background:#fff}
+.reassign{margin-top:8px}
+.sidebar{width:220px}
+.navlink{display:block;padding:10px 12px;border-radius:8px;color:var(--text);text-decoration:none;margin-bottom:6px}
+.navlink.active{background:var(--brand);color:#fff}

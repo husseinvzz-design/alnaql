@@ -1,0 +1,49 @@
+
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>الطلبات</title><link rel="stylesheet" href="styles.css"/></head>
+<body>
+<div class="container">
+  <div class="header"><h1>الطلبات</h1><div><a class="button" href="admin.html">رجوع</a></div></div>
+  <div style="margin-top:12px" class="col">
+    <h3 class="card-title">جميع الطلبات</h3>
+    <div id="ordersAdmin" class="list-scroll"></div>
+  </div>
+</div>
+
+<script type="module">
+import { supabase } from "./supabaseClient.js";
+
+async function loadOrdersAdmin(){
+  const el = document.getElementById('ordersAdmin'); el.innerHTML='جاري التحميل...';
+  const { data, error } = await supabase.from('orders').select('*').order('id', {ascending:false});
+  if(error){ el.innerHTML='خطأ'; return; }
+  el.innerHTML='';
+  data.forEach(o=>{
+    const div=document.createElement('div'); div.className='order-card';
+    div.innerHTML = `<div><strong>ID:</strong> ${o.id} — <strong>المطعم:</strong> ${o.restaurant_name||('ID:'+o.restaurant_id)}</div>
+                     <div><strong>الزبون:</strong> ${o.customer_name||''} — ${o.customer_phone||''}</div>
+                     <div class="small-meta">${o.order_details||''}</div>
+                     <div class="small-meta">السعر الكلّي: ${o.total_price||o.price||0} | الحالة: ${o.status||''}</div>`;
+
+    // reassign control
+    const sel = document.createElement('select'); sel.style.marginTop='8px'; sel.innerHTML='<option value="">-- نقل للسائق --</option>';
+    div.appendChild(sel);
+    const btn = document.createElement('button'); btn.className='button reassign'; btn.textContent='نقل الطلب'; btn.onclick=async ()=>{ const d = sel.value; if(!d) return alert('اختر سائق'); await supabase.from('orders').update({driver_id:d}).eq('id', o.id); loadOrdersAdmin(); };
+    div.appendChild(btn);
+
+    el.appendChild(div);
+
+    // load drivers to select
+    (async ()=>{ const {data:drivers} = await supabase.from('drivers').select('*'); drivers.forEach(dr=>{ const opt = document.createElement('option'); opt.value=dr.id; opt.textContent=dr.name+' ('+dr.username+')'; sel.appendChild(opt); }); })();
+  });
+}
+
+loadOrdersAdmin();
+
+// realtime update
+supabase.channel('orders-admin').on('postgres_changes',{event:'*',schema:'public',table:'orders'},payload=>{ loadOrdersAdmin(); }).subscribe();
+</script>
+</body>
+</html>

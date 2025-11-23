@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>لوحة الإدارة</title>
+  <link rel="stylesheet" href="styles.css" />
+
+  <!-- أيقونات -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    /* ===== تحسين القائمة الجانبية ===== */
+
+    .sidebar {
+      width: 230px;
+      background: #ffffff;
+      border-radius: 15px;
+      padding: 20px 10px;
+      box-shadow: 0 3px 15px rgba(0, 0, 0, 0.08);
+      height: 85vh;
+      position: sticky;
+      top: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .navlink {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 15px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-size: 16px;
+      color: #444;
+      font-weight: 600;
+      transition: 0.2s;
+    }
+
+    .navlink i {
+      font-size: 17px;
+      width: 22px;
+      text-align: center;
+    }
+
+    .navlink:hover {
+      background: #f7f8ff;
+      color: #ff7b00;
+      transform: translateX(-4px);
+    }
+
+    .navlink.active {
+      background: linear-gradient(90deg, #ff7b00, #ff9d3c);
+      color: white;
+      box-shadow: 0 3px 10px rgba(255, 123, 0, 0.4);
+    }
+
+    /* منطقة المحتوى */
+    .content-area {
+      flex: 1;
+      padding-right: 20px;
+    }
+
+    .header {
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+
+    <div class="header">
+      <h1>لوحة الإدارة</h1>
+      <div><button class="button" onclick="logout()">خروج</button></div>
+    </div>
+
+    <div class="row" style="margin-top:14px">
+
+      <!-- ===== القائمة الجانبية الجديدة ===== -->
+      <div class="sidebar">
+        <a class="navlink active" href="admin.html">
+          <i class="fa-solid fa-chart-line"></i> اللوحة الرئيسية
+        </a>
+
+        <a class="navlink" href="orders.html">
+          <i class="fa-solid fa-list-check"></i> الطلبات
+        </a>
+
+        <a class="navlink" href="drivers.html">
+          <i class="fa-solid fa-motorcycle"></i> السائقين
+        </a>
+
+        <a class="navlink" href="restaurants.html">
+          <i class="fa-solid fa-store"></i> المطاعم
+        </a>
+
+        <a class="navlink" href="admin-settings.html">
+          <i class="fa-solid fa-gear"></i> الإعدادات
+        </a>
+      </div>
+
+      <!-- ===== المحتوى ===== -->
+      <div class="content-area">
+
+        <h3 class="card-title">لوحة الإدارة - ملخص</h3>
+
+        <div id="summary" class="row" style="gap:12px">
+          <div class="col small">
+            <h4>إجمالي الطلبات</h4>
+            <div id="totalOrders">--</div>
+          </div>
+
+          <div class="col small">
+            <h4>السائقين</h4>
+            <div id="totalDrivers">--</div>
+          </div>
+
+          <div class="col small">
+            <h4>المطاعم</h4>
+            <div id="totalRestaurants">--</div>
+          </div>
+        </div>
+
+        <h4 style="margin-top:20px">أحدث الطلبات</h4>
+
+        <div id="recentOrders" class="list-scroll"></div>
+
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { supabase } from "./supabaseClient.js";
+
+    const adminId = localStorage.getItem('admin_id');
+    if (!adminId) window.location.href = 'admin-login.html';
+
+    async function loadSummary() {
+      const [{ data: orders }, { data: drivers }, { data: restaurants }] = await Promise.all([
+        supabase.from('orders').select('id'),
+        supabase.from('drivers').select('id'),
+        supabase.from('restaurants').select('id')
+      ]);
+
+      document.getElementById('totalOrders').textContent = orders?.length ?? 0;
+      document.getElementById('totalDrivers').textContent = drivers?.length ?? 0;
+      document.getElementById('totalRestaurants').textContent = restaurants?.length ?? 0;
+    }
+
+    async function loadRecent() {
+      const { data, error } = await supabase
+        .from('orders')
+        .select('*')
+        .order('id', { ascending: false })
+        .limit(6);
+
+      const el = document.getElementById('recentOrders');
+      if (error) return el.innerHTML = "خطأ";
+
+      el.innerHTML = "";
+      data.forEach(o => {
+        const d = document.createElement("div");
+        d.className = "order-card";
+        d.innerHTML = `
+            <div><strong>#${o.id}</strong> ${o.order_details || ""}</div>
+            <div class="small-meta">${o.customer_name || ""} - ${o.customer_phone || ""}</div>
+            <div class="small-meta">الحالة: ${o.status}</div>
+        `;
+        el.appendChild(d);
+      });
+    }
+
+    loadSummary();
+    loadRecent();
+
+    supabase.channel("admin-updates")
+      .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => {
+        loadSummary();
+        loadRecent();
+      })
+      .subscribe();
+
+    function logout() {
+      localStorage.removeItem("admin_id");
+      window.location.href = "admin-login.html";
+    }
+  </script>
+
+</body>
+
+</html>

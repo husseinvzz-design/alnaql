@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>لوحة السائق</title>
+  <link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>لوحة السائق</h1>
+    <div><button class="button" onclick="logout()">تسجيل خروج</button></div>
+  </div>
+
+  <div class="row" style="margin-top:16px">
+    <div class="col flex">
+      <h3 class="card-title">طلباتك</h3>
+      <div id="ordersList" class="list-scroll"></div>
+    </div>
+
+    <div class="col small">
+      <h3 class="card-title">حالتك</h3>
+      <div><span id="driverName" style="font-weight:700"></span></div>
+      <div class="driver-status" id="driverStatus">متاح</div>
+      <div style="margin-top:12px">
+        <button class="button secondary" onclick="toggleStatus()">تغيير الحالة</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { supabase } from "./supabaseClient.js";
+
+let driver = null;
+
+(async () => {
+  const id = localStorage.getItem('driver_id');
+  if (!id) return window.location.href = 'driver-login.html';
+
+  const { data } = await supabase
+    .from('drivers')
+    .select('*')
+    .eq('id', id)
+    .single();
+
+  driver = data;
+  document.getElementById('driverName').textContent = driver.name || driver.username;
+
+  loadOrders();
+  subscribeOrders();
+})();
+
+async function loadOrders() {
+  const box = document.getElementById('ordersList');
+  box.innerHTML = 'جاري التحميل...';
+
+  const id = localStorage.getItem('driver_id');
+
+  const { data, error } = await supabase
+    .from('orders')
+    .select('*')
+    .or(`driver_id.eq.${id},status.eq.pending`)
+    .order('id', { ascending: false });
+
+  if (error) {
+    box.innerHTML = 'خطأ'; 
+    console.error(error);
+    return;
+  }
+
+  box.innerHTML = '';
+  if (!data || data.length === 0) {
+    box.innerHTML = '<p>لا توجد طلبات</p>';
+    return;
+  }
+
+  data.forEach(o => {
+    const div = document.createElement('div');
+    div.className = 'order-card';
+
+    div.innerHTML = `
+      <div><strong>من:</strong> ${o.restaurant_name || ('مطعم ID:' + o.restaurant_id)}</div>
+      <div><strong>نوع الطلب:</strong> ${o.order_type || 'توصيل'}</div>
+      <div><strong>اسم الزبون:</strong> ${o.customer_name || ''}</div>
+      <div><strong>العنوان:</strong> ${o.customer_address || o.address || ''}</div>
+      <div class="small-meta">هاتف: ${o.customer_phone || ''}</div>
+      <div class="small-meta">سعر الطلب: ${o.price || 0} | توصيل: ${o.delivery_fee || 0} |
+        <strong>الكل: ${o.total_price || o.price || 0}</strong>
+      </div>
+      <div style="margin-top:8px"><strong>الحالة:</strong> ${o.status || 'pending'}</div>
+    `;
+
+    if (o.status === 'pending' && !o.driver_id) {
+      const btn = document.createElement('button');
+      btn.textContent = 'قبول';
+      btn.className = 'button';
+      btn.onclick = async () => {
+        await supabase
+          .from('orders')
+          .update({
+            driver_id: localStorage.getItem('driver_id'),
+            status: 'accepted'
+          })
+          .eq('id', o.id);
+
+        loadOrders();
+      };
+      div.appendChild(btn);
+    }
+
+    if (o.driver_id == localStorage.getItem('driver_id') && o.status === 'accepted') {
+      const btn2 = document.createElement('button');
+      btn2.textContent = 'تم التسليم';
+      btn2.className = 'button';
+      btn2.style.marginTop = '8px';
+      btn2.onclick = async () => {
+        await supabase
+          .from('orders')
+          .update({ status: 'delivered' })
+          .eq('id', o.id);
+
+        loadOrders();
+      };
+      div.appendChild(btn2);
+    }
+
+    box.appendChild(div);
+  });
+}
+
+function subscribeOrders() {
+  supabase
+    .channel('driver-orders')
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'orders' },
+      payload => loadOrders()
+    )
+    .subscribe();
+}
+
+function toggleStatus() {
+  const el = document.getElementById('driverStatus');
+  el.textContent = el.textContent === 'متاح' ? 'مشغول' : 'متاح';
+}
+
+window.logout = () => {
+  localStorage.removeItem('driver_id');
+  window.location.href = 'driver-login.html';
+};
+</script>
+
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>تسجيل دخول السائق</title>
+  <script type="module" src="supabaseClient.js"></script>
+
+  <style>
+    body {
+      background: #f4f6f9;
+      display: flex;
+      justify-content: center;
+      margin-top: 80px;
+      font-family: Tahoma;
+    }
+    .box {
+      width: 350px;
+      background: white;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 0 10px rgba(0,0,0,.1);
+    }
+    input, button {
+      width: 100%;
+      padding: 12px;
+      margin-top: 10px;
+      font-size: 16px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+    button {
+      background: #28a745;
+      color: white;
+      border: none;
+    }
+  </style>
+</head>
+<body>
+
+<div class="box">
+  <h2 style="text-align:center;">دخول السائق</h2>
+
+  <input id="username" placeholder="اسم المستخدم">
+  <input id="password" type="password" placeholder="الرمز">
+
+  <button onclick="loginDriver()">دخول</button>
+</div>
+
+<script type="module">
+  import { supabase } from "./supabaseClient.js";
+
+  window.loginDriver = async function () {
+    const user = username.value.trim();
+    const pass = password.value.trim();
+
+    if (!user || !pass) return alert("أدخل جميع الحقول");
+
+    const { data } = await supabase.from("drivers")
+      .select("*")
+      .eq("username", user)
+      .eq("password", pass)
+      .single();
+
+    if (!data) return alert("خطأ في تسجيل الدخول");
+
+    localStorage.setItem("driver_id", data.id);
+    window.location = "driver.html";
+  };
+</script>
+
+</body>
+</html>

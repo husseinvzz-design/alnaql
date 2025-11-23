@@ -1,0 +1,33 @@
+
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>السائقين</title><link rel="stylesheet" href="styles.css"/></head>
+<body>
+<div class="container">
+  <div class="header"><h1>السائقين</h1><div><a class="button" href="admin.html">رجوع</a></div></div>
+  <div style="margin-top:12px" class="col">
+    <h3 class="card-title">قائمة السائقين</h3>
+    <div id="driversList" class="list-scroll"></div>
+    <h4 style="margin-top:12px">إضافة سائق جديد</h4>
+    <div class="form-group"><label>الاسم</label><input id="d_name" type="text"/></div>
+    <div class="form-group"><label>يوزر</label><input id="d_user" type="text"/></div>
+    <div class="form-group"><label>كلمة سر</label><input id="d_pass" type="text"/></div>
+    <div><button class="button" onclick="addDriver()">إضافة سائق</button></div>
+  </div>
+</div>
+
+<script type="module">
+import { supabase } from "./supabaseClient.js";
+
+async function loadDrivers(){ const el=document.getElementById('driversList'); el.innerHTML='جاري التحميل...'; const {data, error} = await supabase.from('drivers').select('*'); if(error){ el.innerHTML='خطأ'; return;} el.innerHTML=''; data.forEach(d=>{ const div=document.createElement('div'); div.className='order-card'; div.innerHTML=`<div><strong>${d.name}</strong> (${d.username})</div><div class="small-meta">ID: ${d.id}</div>`; el.appendChild(div); }); }
+
+async function addDriver(){ const name=document.getElementById('d_name').value.trim(); const user=document.getElementById('d_user').value.trim(); const pass=document.getElementById('d_pass').value.trim(); if(!name||!user) return alert('أكمل البيانات'); await supabase.from('drivers').insert([{name,username:user,password:pass}]); document.getElementById('d_name').value=''; document.getElementById('d_user').value=''; document.getElementById('d_pass').value=''; loadDrivers(); }
+
+loadDrivers();
+
+// realtime drivers update
+supabase.channel('drivers-admin').on('postgres_changes',{event:'*',schema:'public',table:'drivers'},payload=>{ loadDrivers(); }).subscribe();
+</script>
+</body>
+</html>
